@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
 import { ArrowRight, Baby, BookOpen, CalendarDays, Check, Church, Clock, Flame, Flower2, Heart, HandHeart, Music, Play, Users, type LucideIcon } from 'lucide-react';
 import { SITE } from '@/config/site';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -13,6 +15,10 @@ import type { AnnouncementRow, EventRow, SermonRow } from '@/types/db';
 
 const ICONS: Record<string, LucideIcon> = { book: BookOpen, baby: Baby, users: Users, heart: Heart, flower: Flower2, hands: HandHeart, flame: Flame, music: Music, church: Church };
 const TONES = ['text-brand-600 bg-brand-50', 'text-emerald-700 bg-emerald-50', 'text-crimson-500 bg-red-50', 'text-gold-600 bg-amber-50', 'text-sky-700 bg-sky-50', 'text-brand-600 bg-brand-50'];
+interface SundaySchool {
+  lesson: { lesson_date: string; lesson_number: number | null; title: string; kind: string | null; unit_number: number | null; unit_title: string | null } | null;
+  classes: { name: string; students: number }[];
+}
 const Icon = ({ name, className }: { name: string; className?: string }) => { const C = ICONS[name] ?? Church; return <C className={className} />; };
 
 function Eyebrow({ children, center }: { children: React.ReactNode; center?: boolean }) {
@@ -24,6 +30,16 @@ export default function Home() {
   const events = usePublicList<EventRow>('v_public_events', 'starts_at', true, 3);
   const sermons = usePublicList<SermonRow>('v_public_sermons', 'preached_on', false, 3);
   const news = usePublicList<AnnouncementRow>('v_public_announcements', 'publish_at', false, 2);
+  const sundaySchool = useQuery({
+    queryKey: ['public-sunday-school'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('public_sunday_school');
+      if (error) throw error;
+      return data as SundaySchool;
+    },
+  });
+  const ss = sundaySchool.data;
+  const ssClasses = (ss?.classes ?? []).filter((c) => c.students > 0);
   const nextItem = groupByDay(programme.data ?? [])[0];
   const nextUp = nextItem?.items[0];
 
@@ -74,6 +90,31 @@ export default function Home() {
         <OrderOfService />
         <div className="mt-8"><ProgrammeBoard compact /></div>
       </section>
+
+      {/* SUNDAY SCHOOL THIS WEEK */}
+      {ss && (ss.lesson || ssClasses.length > 0) && (
+        <section className="mx-auto max-w-6xl px-4 pt-16">
+          <Eyebrow>Sunday school</Eyebrow>
+          <h2 className="mt-2 font-serif text-3xl font-bold text-brand-900 md:text-4xl">This Sunday's lesson</h2>
+          <div className="mt-6 grid gap-5 lg:grid-cols-5">
+            {ss.lesson && (
+              <div className="rounded-2xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white lg:col-span-3">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-400"><BookOpen className="h-4 w-4" />{fmtDate(ss.lesson.lesson_date)}{ss.lesson.lesson_number != null ? ` · Lesson ${ss.lesson.lesson_number}` : ''}</div>
+                <h3 className="mt-3 font-serif text-2xl font-bold">{ss.lesson.title}</h3>
+                {ss.lesson.unit_title && <p className="mt-2 text-sm text-brand-100">Unit {ss.lesson.unit_number}: {ss.lesson.unit_title}</p>}
+              </div>
+            )}
+            {ssClasses.length > 0 && (
+              <div className={`rounded-2xl border border-gray-200 bg-white p-6 ${ss.lesson ? 'lg:col-span-2' : 'lg:col-span-5'}`}>
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gold-600"><Users className="h-4 w-4" />Our classes</div>
+                <ul className="mt-3 divide-y divide-gray-100">
+                  {ssClasses.map((c) => <li key={c.name} className="flex items-center justify-between py-2.5 text-sm"><span className="font-medium text-brand-900">{c.name}</span><span className="text-gray-600">{c.students} {c.students === 1 ? 'student' : 'students'}</span></li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ABOUT */}
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 md:grid-cols-2">

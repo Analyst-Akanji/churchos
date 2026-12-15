@@ -8,6 +8,7 @@ import { formatNaira, recentSundayISO, weekNumber, fmtDate } from '@/lib/format'
 import { Badge, Button, Card, Empty, ErrorBox, Input, PageHeader, Spinner, Table } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useActiveQuarter, useClasses } from './hooks';
+import SundayCard from './SundayCard';
 import type { SessionSummary, SsSession, SsQuarter } from '@/types/db';
 
 const tone = (s: string) => (s === 'locked' ? 'purple' : s === 'submitted' ? 'green' : 'amber') as 'purple' | 'green' | 'amber';
@@ -72,6 +73,7 @@ export default function SsHome() {
           action={a.isSsLead ? <Link to="/app/sunday-school/quarters"><Button>Set up quarters</Button></Link> : undefined} />
       ) : (
         <>
+          <SundayCard />
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <div><label className="mb-1 block text-xs font-medium text-gray-600">Sunday</label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-44" /></div>
             {unopened.length > 0 && a.isSsLead && <Button onClick={() => open.mutate(unopened.map((c) => c.id))} loading={open.isPending}>Open sessions for all classes ({unopened.length})</Button>}

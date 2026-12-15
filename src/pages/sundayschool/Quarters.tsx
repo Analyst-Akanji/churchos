@@ -58,6 +58,14 @@ export default function Quarters() {
     if (error) toast.err(error.message.includes('one_active') ? 'Another quarter is still active. Close it first.' : error.message);
     else { toast.ok('Quarter activated'); void qc.invalidateQueries(); }
   }
+  async function copyStudents(x: { id: string; start_date: string }) {
+    const prev = (quarters.data ?? []).filter((r) => r.id !== x.id && r.start_date < x.start_date).sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
+    if (!prev) { toast.err('There is no earlier quarter to copy students from.'); return; }
+    if (!confirm(`Copy all enrolled students from ${prev.year} Q${prev.quarter_no} into this quarter? Students already in this quarter are left as they are.`)) return;
+    const { data, error } = await supabase.rpc('ss_rollover_enrollments', { p_from: prev.id, p_to: x.id });
+    if (error) toast.err(error.message);
+    else { toast.ok(`${data ?? 0} students copied into this quarter`); void qc.invalidateQueries(); }
+  }
   async function close(id: string) {
     if (!confirm('Close this quarter? All sessions will be locked and the final results, grades and top three will be saved. This cannot be undone.')) return;
     const { error } = await supabase.rpc('close_ss_quarter', { p_quarter_id: id });
@@ -88,6 +96,7 @@ export default function Quarters() {
                 <td className="px-3 py-3 text-right">
                   <div className="flex flex-wrap justify-end gap-2">
                     {x.status !== 'closed' && <Button size="sm" variant="secondary" onClick={() => startEdit(x)}>Edit</Button>}
+                    {x.status !== 'closed' && <Button size="sm" variant="secondary" onClick={() => void copyStudents(x)}>Copy students</Button>}
                     {x.status === 'draft' && <Button size="sm" onClick={() => void activate(x.id)}>Activate</Button>}
                     {x.status === 'active' && <Button size="sm" variant="danger" onClick={() => void close(x.id)}>Close quarter</Button>}
                   </div>
