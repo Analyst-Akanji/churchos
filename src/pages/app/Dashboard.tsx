@@ -12,6 +12,7 @@ import { MyAssignments } from '@/components/MyAssignments';
 import { addDays, toISO, type ProgrammeItem } from '@/lib/programme';
 import { Button, Card, ErrorBox, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
+import SundayCard from '@/pages/sundayschool/SundayCard';
 import type { AnnouncementRow, Service } from '@/types/db';
 
 function ClaimInvite() {
@@ -95,6 +96,7 @@ export default function Dashboard() {
         })}
       </div>
       <div className="mb-4 empty:hidden"><MyAssignments /></div>
+      {(a.isSsLead || a.isClassStaff) && <SundayCard />}
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Next service">
           {next.isLoading ? <Spinner /> : next.data ? (
